@@ -1,0 +1,36 @@
+name: Build Windows Release Artifact
+
+on:
+  push:
+    branches: [build/win-x86_64]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+      - name: Build release binary
+        shell: bash
+        run: cargo build --release --locked
+      - name: Package and smoke-test Windows archive
+        shell: bash
+        run: python scripts/release_archive.py --platform windows-x86_64 --binary target/release/gemlatch.exe --tag v0.6.6
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gemlatch-windows-x86_64
+          path: dist/*
+          if-no-files-found: error
